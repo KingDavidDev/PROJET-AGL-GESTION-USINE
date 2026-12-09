@@ -1,0 +1,6 @@
+﻿node_modules/
+02_Prototype_GestUsine/data/*.db*
+~$*
+*.tmp
+desktop.ini
+.DS_Store

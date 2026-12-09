@@ -1,0 +1,23 @@
+{
+  "name": "gestusine",
+  "version": "1.0.0",
+  "description": "GestUsine - application web de gestion de la production et de la maintenance d'une usine (projet Atelier Génie Logiciel TWIN 2 - ESATIC)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node src/db/seed.js",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "keywords": [
+    "gmao",
+    "production",
+    "maintenance",
+    "usine",
+    "scrum"
+  ],
+  "license": "UNLICENSED"
+}
