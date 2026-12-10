@@ -1,0 +1,24 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GestUsine{% endblock %}</title>
+  <link rel="icon" href="{% static 'img/logo.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <header class="topbar">
+    <a class="brand" href="{% url 'tableau_de_bord' %}"><img src="{% static 'img/logo.svg' %}" alt="">GestUsine</a>
+    <nav>
+      <a href="{% url 'tableau_de_bord' %}">Tableau de bord</a>
+      <a href="{% url 'admin:index' %}">Gestion</a>
+      <span class="user">{{ user.nom_complet }} · {{ user.get_role_display }}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Déconnexion</button></form>
+    </nav>
+  </header>
+  {% endif %}
+  {% block body %}<main>{% block content %}{% endblock %}</main>{% endblock %}
+</body>
+</html>

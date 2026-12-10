@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Tableau de bord - GestUsine{% endblock %}
+{% block content %}
+<h1>Tableau de bord</h1>
+<p class="sub">
+  Du {{ periode.debut|date:"d/m/Y" }} au {{ periode.fin|date:"d/m/Y" }} ·
+  <span class="periode">
+    <a href="?jours=7" {% if periode.jours == 7 %}class="actif"{% endif %}>7 jours</a>
+    <a href="?jours=30" {% if periode.jours == 30 %}class="actif"{% endif %}>30 jours</a>
+    <a href="?jours=90" {% if periode.jours == 90 %}class="actif"{% endif %}>90 jours</a>
+  </span>
+</p>
+
+<section class="kpis">
+  <div class="kpi"><div class="val">{{ kpi.nb_lots|intcomma }}</div><div class="lbl">lots produits</div></div>
+  <div class="kpi"><div class="val">{{ kpi.quantite_produite|intcomma }}</div><div class="lbl">unités produites</div></div>
+  <div class="kpi warn"><div class="val">{{ kpi.nb_incidents }}</div><div class="lbl">incidents ({{ kpi.temps_arret|intcomma }} min d'arrêt)</div></div>
+  <div class="kpi warn"><div class="val">{{ kpi.interventions_en_cours }}</div><div class="lbl">interventions en cours · {{ kpi.interventions_planifiees }} planifiées</div></div>
+  <div class="kpi"><div class="val">{{ kpi.mttr }} min</div><div class="lbl">MTTR (correctif)</div></div>
+  <div class="kpi {% if kpi.pieces_sous_seuil %}danger{% endif %}"><div class="val">{{ kpi.pieces_sous_seuil }}</div><div class="lbl">pièces sous le seuil</div></div>
+</section>
+
+<div class="grid">
+  <section class="card">
+    <h2>Production des 14 derniers jours</h2>
+    <div class="barres">
+      {% for j in production_par_jour %}
+        <div class="col" title="{{ j.jour|date:'d/m' }} : {{ j.quantite|intcomma }} unités">
+          <div class="bar" style="height: {{ j.pourcent }}%"></div>
+          <div class="jour">{{ j.jour|date:"d" }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Production par ligne</h2>
+    <table>
+      <tr><th>Ligne</th><th class="num">Quantité</th></tr>
+      {% for l in production_par_ligne %}
+        <tr><td>{{ l.libelle }}</td><td class="num">{{ l.quantite|intcomma }}</td></tr>
+      {% empty %}<tr><td colspan="2" class="vide">Aucune ligne</td></tr>{% endfor %}
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Arrêts par type d'incident</h2>
+    <table>
+      <tr><th>Type</th><th class="num">Nb</th><th class="num">Minutes</th></tr>
+      {% for t in arrets_par_type %}
+        <tr><td>{{ t.libelle }}</td><td class="num">{{ t.nb }}</td><td class="num">{{ t.minutes|intcomma }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="vide">Aucun type d'incident</td></tr>{% endfor %}
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>État du parc machines</h2>
+    <table>
+      {% for m in machines %}
+        <tr><td><span class="badge b-{{ m.code }}">{{ m.etat }}</span></td><td class="num">{{ m.n }}</td></tr>
+      {% empty %}<tr><td class="vide">Aucune machine</td></tr>{% endfor %}
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Derniers incidents</h2>
+    <table>
+      <tr><th>Date</th><th>Type</th><th>Ligne</th><th class="num">Arrêt</th></tr>
+      {% for i in derniers_incidents %}
+        <tr><td>{{ i.date_incident|date:"d/m H:i" }}</td><td>{{ i.type }}</td><td>{{ i.lot.ligne }}</td><td class="num">{{ i.temps_arret }} min</td></tr>
+      {% empty %}<tr><td colspan="4" class="vide">Aucun incident</td></tr>{% endfor %}
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Alertes de stock</h2>
+    <table>
+      <tr><th>Pièce</th><th class="num">Stock</th><th class="num">Seuil</th></tr>
+      {% for p in alertes_stock %}
+        <tr><td>{{ p.libelle }}</td><td class="num">{{ p.quantite_stock }}</td><td class="num">{{ p.seuil_alerte }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="vide">Aucune pièce sous le seuil</td></tr>{% endfor %}
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Interventions à venir ou en cours</h2>
+    <table>
+      <tr><th>Début</th><th>Machine</th><th>Statut</th></tr>
+      {% for i in prochaines_interventions %}
+        <tr><td>{{ i.date_heure_debut|date:"d/m H:i" }}</td><td>{{ i.machine.code }}</td><td><span class="badge b-{{ i.statut }}">{{ i.get_statut_display }}</span></td></tr>
+      {% empty %}<tr><td colspan="3" class="vide">Aucune intervention prévue</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}

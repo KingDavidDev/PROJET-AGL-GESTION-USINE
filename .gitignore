@@ -5,4 +5,10 @@
 desktop.ini
 .DS_Store
 
-
+# Version Django
+.venv/
+__pycache__/
+*.pyc
+05_Prototype_Django/data/*.sqlite3*
+05_Prototype_Django/staticfiles/
+.env

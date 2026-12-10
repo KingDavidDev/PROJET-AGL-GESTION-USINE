@@ -1,0 +1,88 @@
+/* GestUsine (Django) - même charte que le prototype Node.js : bleu industriel + orange "sécurité" */
+
+:root {
+  --primary: #1d4e89;
+  --primary-dark: #163d6c;
+  --accent: #f08a24;
+  --sidebar: #142036;
+  --bg: #f2f4f7;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #dde2ea;
+  --success: #2e9d6a;
+  --success-bg: #e3f5ec;
+  --danger: #d64545;
+  --danger-bg: #fbe9e9;
+  --warning: #c98a0b;
+  --warning-bg: #fdf3dc;
+  --info: #2f74c0;
+  --info-bg: #e5effa;
+  --radius: 8px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  font-size: 14px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+a { color: var(--primary); }
+
+.topbar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 24px; background: var(--sidebar); color: #fff;
+}
+.topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.15rem; color: #fff; text-decoration: none; }
+.topbar .brand img { height: 30px; }
+.topbar nav { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+.topbar nav a, .topbar nav button { color: #cfd8e6; text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
+.topbar nav a:hover, .topbar nav button:hover { color: #fff; }
+.topbar .user { color: #8fa1bd; }
+
+main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+h1 { margin: 0 0 4px; font-size: 1.5rem; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.kpi { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; border-left: 4px solid var(--primary); }
+.kpi.warn { border-left-color: var(--accent); }
+.kpi.danger { border-left-color: var(--danger); }
+.kpi .val { font-size: 1.6rem; font-weight: 600; }
+.kpi .lbl { color: var(--muted); font-size: .9rem; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+.card h2 { font-size: 1rem; margin: 0 0 12px; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.vide { color: var(--muted); font-style: italic; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .8rem; }
+.b-EN_SERVICE, .b-TERMINEE { background: var(--success-bg); color: var(--success); }
+.b-EN_PANNE, .b-HORS_SERVICE { background: var(--danger-bg); color: var(--danger); }
+.b-EN_MAINTENANCE, .b-EN_COURS { background: var(--warning-bg); color: var(--warning); }
+.b-PLANIFIEE { background: var(--info-bg); color: var(--info); }
+
+.barres { display: flex; align-items: flex-end; gap: 6px; height: 160px; }
+.barres .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.barres .bar { width: 100%; background: var(--primary); border-radius: 3px 3px 0 0; min-height: 1px; }
+.barres .jour { font-size: .7rem; color: var(--muted); margin-top: 4px; }
+
+.login { max-width: 360px; margin: 10vh auto; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; }
+.login img { display: block; height: 48px; margin: 0 auto 12px; }
+.login h1 { text-align: center; margin-bottom: 20px; }
+.login label { display: block; margin: 12px 0 4px; font-weight: 600; }
+.login input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.login button { width: 100%; margin-top: 18px; padding: 10px; border: 0; border-radius: 6px; background: var(--primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.login button:hover { background: var(--primary-dark); }
+.erreur { background: var(--danger-bg); color: var(--danger); padding: 8px 10px; border-radius: 6px; }
+
+.periode a { margin-right: 8px; }
+.periode a.actif { font-weight: 600; color: var(--text); text-decoration: none; }

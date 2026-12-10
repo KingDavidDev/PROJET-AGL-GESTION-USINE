@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Connexion - GestUsine{% endblock %}
+{% block body %}
+<form class="login" method="post">
+  {% csrf_token %}
+  <img src="{% static 'img/logo.svg' %}" alt="">
+  <h1>GestUsine</h1>
+  {% if form.errors %}
+    {# message volontairement vague : on ne dit pas si c'est le login ou le mot de passe #}
+    <p class="erreur">Identifiant ou mot de passe incorrect.</p>
+  {% endif %}
+  <label for="id_username">Identifiant</label>
+  <input type="text" name="username" id="id_username" autocomplete="username" autofocus required>
+  <label for="id_password">Mot de passe</label>
+  <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit">Se connecter</button>
+</form>
+{% endblock %}

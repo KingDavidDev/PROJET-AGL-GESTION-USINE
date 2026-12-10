@@ -17,6 +17,7 @@ la conception UML et Merise, le suivi Scrum, le prototype web et le rapport fina
 | [`02_Prototype_GestUsine/`](02_Prototype_GestUsine) | Le prototype : application web Node.js + SQLite |
 | [`03_Rapport/`](03_Rapport) | Le rapport complet (Word et PDF) et les captures d'écran de l'application |
 | [`04_Gestion_Agile_Scrum/`](04_Gestion_Agile_Scrum) | Le Product Backlog (27 user stories), le découpage en sprints et le burndown |
+| [`05_Prototype_Django/`](05_Prototype_Django) | Portage expérimental du prototype avec Django + SQLite (le prototype de référence reste la version Node.js) |
 
 ## Réponses aux questions du sujet
 
@@ -159,6 +160,134 @@ cd ~/gestusine && git pull && sudo systemctl restart gestusine
 - L'adresse IP publique change à chaque arrêt de l'instance ; une *Elastic IP* permet de la fixer.
 - Avec un nom de domaine, `certbot --nginx` ajoute le HTTPS gratuitement.
 - Les sessions sont gardées en mémoire : un redémarrage du service déconnecte les utilisateurs.
+
+### Ajouter la version Django sur la même instance
+
+La [version Django](05_Prototype_Django) peut tourner à côté de la version Node.js, sur la
+même instance (une `t3.micro` suffit pour les deux). Les deux applications ne partagent ni
+leur base ni leurs dépendances :
+
+| | Node.js | Django |
+|---|---|---|
+| Adresse publique | `http://ADRESSE_IP` (port 80) | `http://ADRESSE_IP:8080` |
+| Serveur d'application | Node sur le port 3000 | Gunicorn sur le port 8000 |
+| Service systemd | `gestusine` | `gestusine-django` |
+| Base SQLite | `02_Prototype_GestUsine/data/` | `05_Prototype_Django/data/` |
+
+Dans la console AWS, ajouter au groupe de sécurité une règle entrante **TCP 8080** ouverte à tous.
+
+#### 1. Installer Python et préparer l'application
+
+Ubuntu 24.04 fournit Python 3.12, la version minimale demandée par Django 6.
+
+```bash
+sudo apt-get install -y python3-venv
+cd ~/gestusine/05_Prototype_Django
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+#### 2. Écrire la configuration de production
+
+```bash
+sudo tee /etc/gestusine-django.env > /dev/null <<EOF
+DJANGO_DEBUG=0
+DJANGO_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')
+DJANGO_ALLOWED_HOSTS=ADRESSE_IP
+DJANGO_CSRF_ORIGINS=http://ADRESSE_IP:8080
+EOF
+sudo chmod 600 /etc/gestusine-django.env
+```
+
+Remplacer `ADRESSE_IP` par l'adresse publique de l'instance (ou le nom de domaine).
+La clé secrète est générée une fois pour toutes : elle ne doit jamais être publiée dans le dépôt.
+
+#### 3. Créer la base et les fichiers statiques
+
+```bash
+cd ~/gestusine/05_Prototype_Django
+set -a; source <(sudo cat /etc/gestusine-django.env); set +a
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py seed_demo --oui
+.venv/bin/python manage.py collectstatic --noinput
+.venv/bin/python manage.py test
+```
+
+`collectstatic` rassemble les CSS, images et fichiers de l'administration dans `staticfiles/`,
+que Nginx sert directement.
+
+#### 4. Lancer Gunicorn comme service
+
+```bash
+sudo tee /etc/systemd/system/gestusine-django.service > /dev/null <<'EOF'
+[Unit]
+Description=GestUsine (Django)
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/gestusine/05_Prototype_Django
+EnvironmentFile=/etc/gestusine-django.env
+ExecStart=/home/ubuntu/gestusine/05_Prototype_Django/.venv/bin/gunicorn gestusine.wsgi --bind 127.0.0.1:8000 --workers 2
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now gestusine-django
+```
+
+#### 5. Ajouter le site dans Nginx
+
+Nginx (utilisateur `www-data`) doit pouvoir traverser le dossier personnel pour lire les
+fichiers statiques :
+
+```bash
+sudo chmod o+x /home/ubuntu
+sudo tee /etc/nginx/sites-available/gestusine-django > /dev/null <<'EOF'
+server {
+    listen 8080;
+    server_name _;
+    location /static/ {
+        alias /home/ubuntu/gestusine/05_Prototype_Django/staticfiles/;
+    }
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host:$server_port;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+EOF
+sudo ln -sf /etc/nginx/sites-available/gestusine-django /etc/nginx/sites-enabled/gestusine-django
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+La version Django est alors accessible sur `http://ADRESSE_IP:8080`.
+
+#### 6. Mettre à jour
+
+```bash
+cd ~/gestusine && git pull
+cd 05_Prototype_Django
+set -a; source <(sudo cat /etc/gestusine-django.env); set +a
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py collectstatic --noinput
+sudo systemctl restart gestusine-django gestusine
+```
+
+#### Remarques
+
+- Ne pas relancer `seed_demo` sur le serveur après la mise en ligne : il efface toutes les
+  données, comptes compris.
+- Comme pour la version Node.js, changer les mots de passe de démonstration dès la mise en
+  ligne (lien « Modifier le mot de passe » de l'administration).
+- Avec un nom de domaine, le plus propre est un sous-domaine par version
+  (`django.mondomaine` sur le port 80) plutôt que le port 8080. Une fois le HTTPS en place
+  avec `certbot --nginx`, ajouter `DJANGO_HTTPS=1` dans `/etc/gestusine-django.env` et mettre
+  `https://` dans `DJANGO_CSRF_ORIGINS`.
 
 ## Méthode de travail
 
