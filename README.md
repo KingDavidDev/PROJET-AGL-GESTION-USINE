@@ -64,6 +64,102 @@ cd 02_Prototype_GestUsine
 npm test
 ```
 
+## Déploiement sur AWS EC2
+
+Une seule instance suffit : le même serveur Node.js sert les pages web et l'API, et la base
+SQLite est un fichier sur le disque de l'instance. Nginx reçoit les visiteurs sur le port 80
+et transmet les requêtes à l'application, qui tourne sur le port 3000.
+
+### 1. Créer l'instance
+
+Dans la console AWS (EC2 → *Launch instance*) :
+
+- **AMI** : Ubuntu Server 24.04 LTS ;
+- **type** : `t3.micro` (ou `t2.micro`) ;
+- **paire de clés** : en créer une et garder le fichier `.pem` ;
+- **groupe de sécurité** : SSH (22) limité à son adresse IP, HTTP (80) ouvert à tous.
+
+Se connecter ensuite à l'instance :
+
+```bash
+ssh -i ma-cle.pem ubuntu@ADRESSE_IP
+```
+
+### 2. Installer Node.js, Nginx et Git
+
+Le projet demande Node.js 22.5 au minimum (module `node:sqlite`) ; on installe la version 24.
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt-get install -y nodejs nginx git
+```
+
+### 3. Récupérer le projet
+
+```bash
+git clone https://github.com/KingDavidDev/PROJET-AGL-GESTION-USINE.git ~/gestusine
+cd ~/gestusine/02_Prototype_GestUsine && npm test
+```
+
+Si le dépôt est privé, Git demande un *Personal Access Token* GitHub à la place du mot de passe.
+
+### 4. Lancer l'application comme service
+
+```bash
+sudo tee /etc/systemd/system/gestusine.service > /dev/null <<'EOF'
+[Unit]
+Description=GestUsine
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/gestusine/02_Prototype_GestUsine
+ExecStart=/usr/bin/node server.js
+Environment=PORT=3000
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now gestusine
+```
+
+### 5. Configurer Nginx
+
+```bash
+sudo tee /etc/nginx/sites-available/gestusine > /dev/null <<'EOF'
+server {
+    listen 80;
+    server_name _;
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+EOF
+sudo ln -sf /etc/nginx/sites-available/gestusine /etc/nginx/sites-enabled/gestusine
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+L'application est alors accessible sur `http://ADRESSE_IP`.
+
+### 6. Mettre à jour
+
+```bash
+cd ~/gestusine && git pull && sudo systemctl restart gestusine
+```
+
+### Remarques
+
+- Changer les mots de passe des comptes de démonstration dès la mise en ligne
+  (bouton « Mot de passe » dans l'application), puisqu'ils sont publiés dans ce dépôt.
+- L'adresse IP publique change à chaque arrêt de l'instance ; une *Elastic IP* permet de la fixer.
+- Avec un nom de domaine, `certbot --nginx` ajoute le HTTPS gratuitement.
+- Les sessions sont gardées en mémoire : un redémarrage du service déconnecte les utilisateurs.
+
 ## Méthode de travail
 
 Le projet a été mené en **Scrum** avec des sprints d'une semaine. Le backlog a été priorisé
